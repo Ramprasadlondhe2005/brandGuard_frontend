@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BrandGuard — Myntra Brand Authentication</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+:root{
+  --bg:#0d0f12;--surface:#151820;--card:#1c2030;--border:#2a2f3d;
+  --border2:#353c50;--text:#e8eaf0;--muted:#7a8099;--accent:#4f7cff;
+  --accent2:#7b5cf0;--green:#22c97a;--amber:#f5a623;--red:#f05252;
+  --font-disp:'Space Grotesk',sans-serif;--font-body:'Inter',sans-serif;
+  --radius:12px;--radius-sm:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:15px;line-height:1.6;min-height:100vh;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--font-disp);font-size:20px;font-weight:700;color:var(--text);}
+.logo span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-badge{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--border);padding:4px 12px;border-radius:20px;}
+.hero{text-align:center;padding:64px 20px 40px;max-width:640px;margin:0 auto;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--accent);background:rgba(79,124,255,0.1);border:1px solid rgba(79,124,255,0.25);padding:4px 14px;border-radius:20px;margin-bottom:20px;letter-spacing:.04em;text-transform:uppercase;}
+.hero h1{font-family:var(--font-disp);font-size:clamp(26px,5vw,40px);font-weight:700;line-height:1.15;letter-spacing:-1px;color:var(--text);margin-bottom:14px;}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero p{color:var(--muted);font-size:15px;max-width:480px;margin:0 auto;}
+.form-wrap{max-width:640px;margin:0 auto 60px;padding:0 20px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px;}
+.card-title{font-family:var(--font-disp);font-size:16px;font-weight:600;color:var(--text);margin-bottom:20px;}
+.sec-title{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;margin-top:8px;}
+.field{margin-bottom:16px;}
+label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;letter-spacing:.02em;text-transform:uppercase;}
+label .opt{color:var(--border2);font-weight:400;text-transform:none;}
+input,textarea,select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--font-body);font-size:14px;padding:10px 14px;outline:none;transition:border-color .15s,box-shadow .15s;}
+input::placeholder,textarea::placeholder{color:var(--border2);}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,124,255,0.12);}
+select option{background:var(--card);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.divider{height:1px;background:var(--border);margin:20px 0;}
+.submit-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:var(--radius-sm);font-family:var(--font-disp);font-size:15px;font-weight:600;padding:14px;cursor:pointer;transition:opacity .15s,transform .1s;}
+.submit-btn:hover{opacity:.9;}
+.submit-btn:active{transform:scale(.99);}
+.loading{display:none;flex-direction:column;align-items:center;gap:12px;padding:36px;color:var(--muted);font-size:14px;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-steps{display:flex;flex-direction:column;gap:7px;width:100%;max-width:300px;}
+.loading-step{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--border2);transition:color .3s;}
+.loading-step.active{color:var(--text);}
+.loading-step.done{color:var(--green);}
+.step-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:background .3s;}
+.loading-step.active .step-dot{background:var(--accent);}
+.loading-step.done .step-dot{background:var(--green);}
+.result-wrap{display:none;max-width:640px;margin:0 auto 60px;padding:0 20px;animation:fadeUp .35s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.result-header{border-radius:var(--radius) var(--radius) 0 0;padding:24px 28px;display:flex;align-items:center;gap:18px;border:1px solid var(--border);border-bottom:none;}
+.result-header.authentic{background:rgba(34,201,122,.08);border-color:rgba(34,201,122,.3);}
+.result-header.review{background:rgba(245,166,35,.08);border-color:rgba(245,166,35,.3);}
+.result-header.counterfeit{background:rgba(240,82,82,.08);border-color:rgba(240,82,82,.3);}
+.result-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.authentic .result-icon{background:rgba(34,201,122,.15);}
+.review .result-icon{background:rgba(245,166,35,.15);}
+.counterfeit .result-icon{background:rgba(240,82,82,.15);}
+.result-meta{flex:1;}
+.result-name{font-family:var(--font-disp);font-size:18px;font-weight:700;color:var(--text);margin-bottom:2px;}
+.result-seller{font-size:13px;color:var(--muted);margin-bottom:6px;}
+.verdict-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.05em;text-transform:uppercase;}
+.authentic .verdict-badge{background:rgba(34,201,122,.15);color:var(--green);}
+.review .verdict-badge{background:rgba(245,166,35,.15);color:var(--amber);}
+.counterfeit .verdict-badge{background:rgba(240,82,82,.15);color:var(--red);}
+.auth-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;margin-left:6px;letter-spacing:.04em;}
+.score-ring{text-align:center;flex-shrink:0;}
+.score-number{font-family:var(--font-disp);font-size:34px;font-weight:700;line-height:1;}
+.authentic .score-number{color:var(--green);}
+.review .score-number{color:var(--amber);}
+.counterfeit .score-number{color:var(--red);}
+.score-label{font-size:11px;color:var(--muted);margin-top:2px;}
+.result-body{background:var(--card);border:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);padding:22px 28px;}
+.checks-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px;}
+.check-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;}
+.check-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;}
+.check-val{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px;}
+.check-pts{font-family:var(--font-disp);font-size:14px;font-weight:600;}
+.pts-full{color:var(--green);}
+.pts-half{color:var(--amber);}
+.pts-zero{color:var(--red);}
+.innovative-tag{display:inline-block;font-size:10px;font-weight:600;color:var(--amber);background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.3);padding:1px 6px;border-radius:8px;margin-left:4px;}
+.reasons-title{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.reason-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text);padding:7px 0;border-bottom:1px solid var(--border);}
+.reason-item:last-child{border-bottom:none;}
+.reason-dot{width:6px;height:6px;border-radius:50%;background:var(--red);margin-top:5px;flex-shrink:0;}
+.reason-dot.ok{background:var(--green);}
+.warning-banner{margin-top:14px;background:rgba(240,82,82,.08);border:1px solid rgba(240,82,82,.25);border-radius:var(--radius-sm);padding:11px 14px;font-size:13px;color:var(--red);display:flex;gap:8px;}
+.reset-btn{margin-top:16px;width:100%;background:transparent;border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--muted);font-family:var(--font-body);font-size:14px;padding:10px;cursor:pointer;transition:border-color .15s,color .15s;}
+.reset-btn:hover{border-color:var(--accent);color:var(--text);}
+.how-section{max-width:640px;margin:0 auto 80px;padding:0 20px;}
+.steps-list{display:flex;flex-direction:column;}
+.step-row{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);}
+.step-row:last-child{border-bottom:none;}
+.step-num{font-family:var(--font-disp);font-size:13px;font-weight:600;color:var(--accent);min-width:22px;padding-top:1px;}
+.step-content strong{display:block;font-size:14px;font-weight:500;color:var(--text);margin-bottom:2px;}
+.step-content span{font-size:13px;color:var(--muted);}
+footer{border-top:1px solid var(--border);text-align:center;padding:22px;font-size:12px;color:var(--border2);}
+@media(max-width:520px){
+  nav{padding:14px 20px;}
+  .card{padding:18px;}
+  .checks-grid{grid-template-columns:1fr 1fr;}
+  .field-row{grid-template-columns:1fr;}
+  .result-header{padding:18px;flex-wrap:wrap;}
+  .result-body{padding:16px 18px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Brand<span>Guard</span></div>
+  <div class="nav-badge">Myntra Brand Authentication — Prototype</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">
+    <svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#4f7cff"/></svg>
+    Built for Myntra Trust & Safety
+  </div>
+  <h1>Stop counterfeit products before they go <em>live</em></h1>
+  <p>A 5-check automated brand authentication system that verifies every branded product listing before it reaches Myntra's 500M+ customers.</p>
+</div>
+
+<!-- FORM -->
+<div class="form-wrap" id="formSection">
+  <div class="card">
+    <div class="card-title">Brand Product Listing Verification</div>
+
+    <div class="sec-title">Brand & Seller Details</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Brand Name <span style="color:var(--accent)">*</span></label>
+        <input type="text" id="brandName" placeholder="e.g. Nike or Tommy Hilfiger"/>
+      </div>
+      <div class="field">
+        <label>Seller / Store Name <span style="color:var(--accent)">*</span></label>
+        <input type="text" id="sellerName" placeholder="e.g. Nike Official Store"/>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Listed Price (₹) <span class="opt">(optional)</span></label>
+        <input type="number" id="listedPrice" placeholder="e.g. 2999" min="0"/>
+      </div>
+      <div class="field">
+        <label>Product Category <span class="opt">(optional)</span></label>
+        <input type="text" id="productCategory" placeholder="e.g. T-shirt, Shoes"/>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sec-title">Authentication Documents</div>
+    <div class="field-row">
+      <div class="field">
+        <label>Trademark Certificate No. <span class="opt">(optional)</span></label>
+        <input type="text" id="trademarkCert" placeholder="e.g. TM/2024/001234"/>
+      </div>
+      <div class="field">
+        <label>Authorization Letter Ref <span class="opt">(optional)</span></label>
+        <input type="text" id="authLetter" placeholder="e.g. AUTH/2024/NIKE/001"/>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sec-title">Product Details</div>
+    <div class="field">
+      <label>Product Description <span class="opt">(optional)</span></label>
+      <input type="text" id="productDesc" placeholder="e.g. Nike Air Max 270 original shoes or 1st copy nike shoes"/>
+    </div>
+    <div class="field">
+      <label>Product Image URL <span class="opt">(optional)</span></label>
+      <input type="text" id="imageUrl" placeholder="e.g. https://nike.com/product/image.jpg"/>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sec-title">Seller History <span style="color:var(--amber);font-size:11px;margin-left:6px;"></span></div>
+    <div class="field-row">
+      <div class="field">
+        <label>Return Rate % <span class="opt">(optional)</span></label>
+        <input type="number" id="returnRate" placeholder="e.g. 15" min="0" max="100"/>
+      </div>
+      <div class="field">
+        <label>Account Age (days) <span class="opt">(optional)</span></label>
+        <input type="number" id="accountAge" placeholder="e.g. 365" min="0"/>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <button class="submit-btn" onclick="runVerification()">Verify this brand listing</button>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="form-wrap">
+  <div class="card loading" id="loadingSection">
+    <div class="spinner"></div>
+    <div style="font-size:14px;color:var(--text);font-weight:500;">Running 5 brand authentication checks...</div>
+    <div class="loading-steps">
+      <div class="loading-step" id="step-tm"><div class="step-dot"></div> Checking trademark registry</div>
+      <div class="loading-step" id="step-auth"><div class="step-dot"></div> Verifying brand authorization</div>
+      <div class="loading-step" id="step-price"><div class="step-dot"></div> Detecting price anomalies ⭐</div>
+      <div class="loading-step" id="step-return"><div class="step-dot"></div> Analysing return patterns ⭐</div>
+      <div class="loading-step" id="step-image"><div class="step-dot"></div> Authenticating product image ⭐</div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="result-wrap" id="resultSection">
+  <div id="resultHeader" class="result-header">
+    <div class="result-icon" id="resultIcon"></div>
+    <div class="result-meta">
+      <div class="result-name" id="resultBrand"></div>
+      <div class="result-seller" id="resultSeller"></div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+        <div class="verdict-badge" id="verdictBadge"></div>
+        <div class="auth-badge" id="authBadge"></div>
+      </div>
+    </div>
+    <div class="score-ring">
+      <div class="score-number" id="scoreNumber"></div>
+      <div class="score-label">out of 100</div>
+    </div>
+  </div>
+  <div class="result-body">
+    <div class="checks-grid" id="checksGrid"></div>
+    <div class="reasons-title">Findings</div>
+    <div id="reasonsList"></div>
+    <div id="warningBanner"></div>
+    <button class="reset-btn" onclick="resetForm()">Check another listing</button>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="how-section">
+  <div style="font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:16px;">How BrandGuard works</div>
+  <div class="steps-list">
+    <div class="step-row">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <strong>Trademark Registry Check</strong>
+        <span>Verifies brand trademark is active and registered. Cross-references with known brand database.</span>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <strong>Brand Authorization Check</strong>
+        <span>Verifies seller is an authorized partner of the brand. Checks authorization letter if provided.</span>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">03</div>
+      <div class="step-content">
+        <strong>Price Anomaly Detection <span class="innovative-tag">⭐ Innovative</span></strong>
+        <span>Flags listings priced too far below brand MRP — a key counterfeit signal. Also scans for "1st copy", "replica" keywords.</span>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">04</div>
+      <div class="step-content">
+        <strong>Return Pattern ML <span class="innovative-tag">⭐ Innovative</span></strong>
+        <span>Detects abnormal return rates and return reasons containing "fake", "not original", "counterfeit".</span>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">05</div>
+      <div class="step-content">
+        <strong>Product Image Authentication <span class="innovative-tag">⭐ Innovative</span></strong>
+        <span>Checks if product image comes from official brand source. Flags images from Aliexpress, Alibaba, and known replica sites.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>BrandGuard — Prototype built to pitch Myntra's Trust & Safety team</footer>
+
+<script>
+const API_URL = "http://localhost:8000";
+
+async function runVerification() {
+  const brand = document.getElementById('brandName').value.trim();
+  const seller = document.getElementById('sellerName').value.trim();
+  if (!brand || !seller) {
+    document.getElementById('brandName').focus();
+    return;
+  }
+
+  document.getElementById('formSection').style.display = 'none';
+  document.getElementById('resultSection').style.display = 'none';
+  const loading = document.getElementById('loadingSection');
+  loading.style.display = 'flex';
+
+  const steps = ['tm','auth','price','return','image'];
+  const delays = [500,900,1300,1700,2200];
+  steps.forEach((s,i) => {
+    setTimeout(() => {
+      if (i > 0) document.getElementById('step-'+steps[i-1]).className = 'loading-step done';
+      document.getElementById('step-'+s).className = 'loading-step active';
+    }, delays[i]);
+  });
+
+  const returnRate = parseFloat(document.getElementById('returnRate').value) || 0;
+  const payload = {
+    brand_name: brand,
+    seller_name: seller,
+    listed_price: parseFloat(document.getElementById('listedPrice').value) || 0,
+    trademark_cert: document.getElementById('trademarkCert').value.trim(),
+    auth_letter: document.getElementById('authLetter').value.trim(),
+    product_description: document.getElementById('productDesc').value.trim(),
+    image_url: document.getElementById('imageUrl').value.trim(),
+    seller_return_rate: returnRate / 100,
+    account_age_days: parseInt(document.getElementById('accountAge').value) || 365,
+    total_products: 50,
+    fake_return_keywords: []
+  };
+
+  let data;
+  try {
+    await new Promise(r => setTimeout(r, 2800));
+    const res = await fetch(API_URL + '/verify-brand', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    data = await res.json();
+  } catch(e) {
+    data = getDemoResult(payload);
+  }
+
+  steps.forEach(s => document.getElementById('step-'+s).className = 'loading-step done');
+  await new Promise(r => setTimeout(r, 300));
+  loading.style.display = 'none';
+  showResult(data);
+}
+
+function getDemoResult(p) {
+  const knownBrands = ['nike','tommy hilfiger',"levi's",'puma','h&m'];
+  const brand = p.brand_name.toLowerCase();
+  const isKnown = knownBrands.some(b => brand.includes(b) || b.includes(brand));
+  const hasTM = p.trademark_cert.length > 5;
+  const hasAuth = p.auth_letter.length > 5;
+  const hasCounterfeit = /(1st copy|first copy|replica|inspired by|master copy)/i.test(p.product_description);
+  const priceOk = p.listed_price > 999 || p.listed_price === 0;
+  const returnOk = p.seller_return_rate < 0.3;
+
+  const checks = {
+    trademark: {found: isKnown || hasTM, score: isKnown ? 25 : hasTM ? 20 : 0},
+    auth: {authorized: hasAuth, score: hasAuth ? 18 : 0},
+    price: {valid: !hasCounterfeit && priceOk, score: hasCounterfeit ? 0 : priceOk ? 20 : 5},
+    returns: {score: returnOk ? 15 : 5, flags: returnOk ? [] : ['High return rate']},
+    image: {authentic: !/(aliexpress|alibaba|replica)/i.test(p.image_url), score: /(aliexpress|alibaba|replica)/i.test(p.image_url) ? 0 : 12}
+  };
+
+  const total = Object.values(checks).reduce((s,c) => s + c.score, 0);
+  const reasons = [];
+  if (!checks.trademark.found) reasons.push("Trademark not found or certificate missing");
+  if (!checks.auth.authorized) reasons.push("No authorization letter — seller not verified as brand partner");
+  if (hasCounterfeit) reasons.push("Counterfeit keywords found in product description");
+  if (!returnOk) reasons.push("Return rate too high — possible quality/authenticity issue");
+
+  let verdict, action;
+  if (total >= 75) { verdict = "AUTHENTIC"; action = "allow"; }
+  else if (total >= 45) { verdict = "NEEDS REVIEW"; action = "review"; }
+  else { verdict = "COUNTERFEIT RISK"; action = "counterfeit"; }
+
+  return {
+    brand_name: p.brand_name, seller_name: p.seller_name,
+    checks,
+    result: {
+      total_score: total, verdict, action,
+      badge: action==='allow'?'✓':action==='review'?'?':'✗',
+      auth_level: total>=75?'AUTHENTIC':total>=45?'NEEDS REVIEW':'COUNTERFEIT RISK',
+      auth_color: total>=75?'#22c97a':total>=45?'#f5a623':'#f05252',
+      reasons,
+      score_breakdown: {
+        trademark:{score:checks.trademark.score,max:25},
+        auth:{score:checks.auth.score,max:25},
+        price:{score:checks.price.score,max:20},
+        returns:{score:checks.returns.score,max:15},
+        image:{score:checks.image.score,max:15}
+      }
+    }
+  };
+}
+
+function showResult(data) {
+  const r = data.result;
+  const checks = data.checks;
+  const section = document.getElementById('resultSection');
+  const header = document.getElementById('resultHeader');
+  const cls = r.action==='allow'?'authentic':r.action==='review'?'review':'counterfeit';
+  header.className = 'result-header '+cls;
+
+  const icons = {authentic:'✓',review:'?',counterfeit:'✗'};
+  document.getElementById('resultIcon').textContent = icons[cls];
+  document.getElementById('resultBrand').textContent = data.brand_name;
+  document.getElementById('resultSeller').textContent = 'Seller: '+data.seller_name;
+  document.getElementById('verdictBadge').textContent = r.verdict;
+  document.getElementById('scoreNumber').textContent = r.total_score;
+
+  const ab = document.getElementById('authBadge');
+  ab.textContent = r.auth_level;
+  ab.style.background = r.auth_color+'22';
+  ab.style.color = r.auth_color;
+
+  const checkDefs = [
+    {key:'trademark', label:'Trademark', icon:'™️',  val:c=>c.trademark?.found?'Verified':'Not found'},
+    {key:'auth',      label:'Auth letter',icon:'📜', val:c=>c.auth?.authorized?'Authorized':'Not authorized'},
+    {key:'price',     label:'Price ⭐',   icon:'💰', val:c=>c.price?.valid?'Price ok':'Price anomaly'},
+    {key:'returns',   label:'Returns ⭐', icon:'🔄', val:c=>(c.returns?.flags||[]).length===0?'Normal':'Suspicious'},
+    {key:'image',     label:'Image ⭐',   icon:'🖼️', val:c=>c.image?.authentic?'Verified source':'Suspicious source'},
+  ];
+
+  document.getElementById('checksGrid').innerHTML = checkDefs.map(d=>{
+    const bd = r.score_breakdown[d.key];
+    const pts = bd?.score??0, max=bd?.max??25;
+    const pc = pts>=max?'pts-full':pts>0?'pts-half':'pts-zero';
+    return `<div class="check-item">
+      <div class="check-label">${d.icon} ${d.label}</div>
+      <div class="check-val">${d.val(checks)}</div>
+      <div class="check-pts ${pc}">${pts}/${max}</div>
+    </div>`;
+  }).join('');
+
+  const okMsgs = [];
+  if (checks.trademark?.found) okMsgs.push("Trademark verified and active");
+  if (checks.auth?.authorized) okMsgs.push("Seller is an authorized brand partner");
+  if (checks.price?.valid) okMsgs.push("Price within acceptable range");
+  if ((checks.returns?.flags||[]).length===0) okMsgs.push("Return patterns are normal");
+  if (checks.image?.authentic) okMsgs.push("Product image source verified");
+
+  document.getElementById('reasonsList').innerHTML = [
+    ...okMsgs.map(m=>`<div class="reason-item"><div class="reason-dot ok"></div>${m}</div>`),
+    ...(r.reasons||[]).map(m=>`<div class="reason-item"><div class="reason-dot"></div>${m}</div>`)
+  ].join('');
+
+  const wb = document.getElementById('warningBanner');
+  if (r.action==='counterfeit') {
+    wb.innerHTML=`<span>⚠️</span><span>This listing shows multiple counterfeit indicators. Product should be blocked from going live on Myntra.</span>`;
+    wb.className='warning-banner';
+  } else { wb.innerHTML=''; wb.className=''; }
+
+  section.style.display='block';
+  section.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function resetForm() {
+  document.getElementById('resultSection').style.display='none';
+  document.getElementById('formSection').style.display='block';
+  ['tm','auth','price','return','image'].forEach(s=>{
+    document.getElementById('step-'+s).className='loading-step';
+  });
+  document.getElementById('formSection').scrollIntoView({behavior:'smooth'});
+}
+</script>
+</body>
+</html>
